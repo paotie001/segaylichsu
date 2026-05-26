@@ -1,0 +1,447 @@
+﻿{% extends "layout.html" %}
+
+{% block content %}
+
+<style>
+    /* Editor */
+    #editor {
+        height: 300px;
+        border: 1px solid #0d6efd; /* viền xanh dương */
+        background-color: #1e1e2f; /* nền tối xanh tím */
+        color: #f8f9fa; /* chữ sáng */
+        margin-bottom: 1rem;
+        border-radius: 0.5rem;
+    }
+
+    /* Code hiển thị */
+    pre {
+        background-color: #212529; /* nền tối */
+        color: #00ff99; /* chữ xanh neon */
+        padding: 1rem;
+        border-radius: 0.5rem;
+        font-family: "Consolas", "Courier New", monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    /* Error output */
+    #error-output {
+        color: #ff4d4d; /* chữ đỏ nổi bật */
+        background-color: #2c2c34; /* nền xám tối */
+        padding: 1rem;
+        border-radius: 0.5rem;
+        font-family: "Consolas", "Courier New", monospace;
+    }
+
+    /* Card header */
+    .card-header {
+        background-color: #0d6efd; /* xanh dương Bootstrap */
+        color: #fff;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb {
+        background-color: #e9f2ff; /* xanh nhạt */
+    }
+
+    .breadcrumb-item a {
+        color: #198754; /* xanh lá Bootstrap */
+    }
+
+    .breadcrumb-item.active span {
+        color: #0d6efd; /* xanh dương */
+    }
+
+    /* Buttons */
+    .btn-primary {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+
+    .btn-outline-success {
+        color: #198754;
+        border-color: #198754;
+    }
+
+    .btn-outline-danger {
+        color: #dc3545;
+        border-color: #dc3545;
+    }
+
+</style>
+
+<ol class="breadcrumb bg-body-tertiary p-2 border rounded mt-2 d-flex flex-nowrap">
+    <li class="breadcrumb-item">
+        <a class="nav-link text-success fw-bold" href="{{ url_for('home') }}" title="Về trang chính">
+            <i class="bi bi-house-door-fill me-1"></i>Trang chủ
+        </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page">
+        <span class="text-primary-emphasis fw-bold">Ngôn ngữ lập trình</span>
+    </li>
+</ol>
+
+<div class="card text-bg-warning-subtle shadow-sm">
+    <div class="card-header fw-bold text-primary-emphasis">Trình soạn thảo</div>
+    <div class="card-body bg-white mb-1">
+        <div class="row justify-content-start align-items-center py-2">
+            <div class="row col-md-6">
+                <div class="row col-md-7">
+                    <div class="col-auto d-flex justify-content-start align-items-center">
+                        <label for="language" class="form-label mb-0">Ngôn ngữ lập trình:</label>
+                    </div>
+                    <div class="col-auto">
+                        <select id="language" name="language" class="form-select w-auto">
+                            <option value="python">Python</option>
+                            <option value="cpp">C++</option>
+                            <option value="html">HTML</option>
+                            <option value="javascript">JavaScript</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row col-md-5">
+                    <div class="col-auto d-flex justify-content-start align-items-center">
+                        <label for="font-size" class="form-label mb-0">Cỡ chữ:</label>
+                    </div>
+                    <div class="col-auto">
+                        <select id="font-size" class="form-select w-auto">
+                            <option value="8pt">8pt</option>
+                            <option value="10pt">10pt</option>
+                            <option value="12pt">12pt</option>
+                            <option value="14pt" selected>14pt</option>
+                            <option value="16pt">16pt</option>
+                            <option value="18pt">18pt</option>
+                            <option value="20pt">20pt</option>
+                            <option value="24pt">24pt</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 d-flex justify-content-end align-items-center">
+                <button id="run-button" class="btn btn-primary ms-2" title="Chạy chương trình">
+                    <i class="bi bi-caret-right-fill"></i>
+                </button>
+                <button id="download-code" class="btn btn-outline-success ms-2" title="Tải tệp xuống">
+                    <i class="bi bi-download"></i>
+                </button>
+                <button id="upload-button" class="btn btn-outline-success ms-2" title="Đưa tệp lên">
+                    <i class="bi bi-upload"></i>
+                </button>
+                <input type="file" id="upload-code" class="form-control mt-2 d-none" accept=".py,.cpp,.html,.js,.txt">
+                <button id="delete-button" class="btn btn-outline-danger ms-2" title="Xóa mã lệnh">
+                    <i class="bi bi-trash3-fill"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Nhập code -->
+        <div id="editor">print("Làm quen với Python!")</div>
+
+    </div>
+</div>
+
+<div class="card text-bg-warning-subtle shadow-sm mt-3">
+    <div class="card-header fw-bold text-success">Thông báo</div>
+    <div class="card-body bg-dark">
+        <pre id="error-output" class="text-white mb-0"></pre>
+    </div>
+</div>
+
+<!-- Modal kết quả -->
+<div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-body-tertiary">
+                <h5 class="modal-title text-success fw-bold" id="resultModalLabel"><i class="bi bi-terminal me-2"></i>Kết quả chương trình</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="modal-output" class="mb-3 bg-white text-primary-emphasis"></pre>
+                <iframe id="preview-frame" class="w-100" style="height: 400px; border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ace.js') }}"></script>
+<script>
+    const editor = ace.edit("editor");
+    editor.setTheme("ace/theme/monokai");
+    editor.session.setMode("ace/mode/python");
+    editor.setOptions({
+        fontSize: "14pt",
+        enableBasicAutocompletion: true,
+        enableLiveAutocompletion: true
+    });
+
+    const modeMap = {
+        python: 'ace/mode/python',
+        cpp: 'ace/mode/c_cpp',
+        html: 'ace/mode/html',
+        javascript: 'ace/mode/javascript'
+    };
+
+    //Code mẫu
+    const codeSamples = {
+        python: 'print("Làm quen với Python!")',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Làm quen với C++" << endl;\n    return 0;\n}',
+        html: '<!DOCTYPE html>\n<html>\n<head>\n  <title>Chào HTML</title>\n</head>\n<body>\n  <h1>Làm quen với HTML</h1>\n</body>\n</html>',
+        javascript: 'console.log("Làm quen với JavaScript");'
+    };
+
+    // Cập nhật ngôn ngữ và mẫu mã
+     document.getElementById('language').addEventListener('change', function () {
+        const selectedLang = this.value;
+        editor.session.setMode(modeMap[selectedLang] || 'ace/mode/text');
+        editor.setValue(codeSamples[selectedLang] || '', -1);
+    });
+
+    // Tự động phân tích lời nhắc input()
+    function extractInputPrompts(code) {
+        const matches = [...code.matchAll(/input\((["'])(.*?)\1\)/g)];
+        return matches.map(m => m[2].replace(/\\n/g, '').trim());
+    }
+
+    //Xóa lời nhắc nhập giá trị
+    function removeInputPrompts(code, language) {
+        if (language !== 'python') return code;
+        return code.replace(/input\((["'])(.*?)\1\)/g, 'input()');
+    }
+
+    function extractCinVariables(code) {
+        const cinMatches = [...code.matchAll(/cin\s*>>\s*([a-zA-Z_]\w*(?:\s*>>\s*[a-zA-Z_]\w*)*)/g)];
+        const variables = [];
+
+        for (const match of cinMatches) {
+            const group = match[1];
+            const vars = group.split('>>').map(v => v.trim());
+            variables.push(...vars);
+        }
+
+        return variables;
+    }
+
+    // Hiển thị từng modal để nhập dữ liệu
+    async function promptUserForInputs(prompts) {
+        const inputs = [];
+
+        for (const prompt of prompts) {
+            const value = await new Promise(resolve => {
+                const modalId = 'inputModal_' + Math.random().toString(36).substr(2, 5);
+                const modalHTML = `
+        <div class="modal fade" id="${modalId}" tabindex="-1">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title text-success">Nhập dữ liệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                <label>${prompt}</label>
+                <input type="text" class="form-control" id="modalInput">
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="confirmInput">Xác nhận</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = modalHTML;
+                document.body.appendChild(wrapper);
+
+                const modal = new bootstrap.Modal(wrapper.querySelector('.modal'));
+                modal.show();
+
+                wrapper.querySelector('#confirmInput').addEventListener('click', () => {
+                    const val = wrapper.querySelector('#modalInput').value;
+                    modal.hide();
+                    wrapper.remove();
+                    resolve(val);
+                });
+            });
+
+            inputs.push(value);
+        }
+
+        return inputs.join('\n');
+    }
+
+    //Xử lý nhấn nút Chạy chương trình
+    document.getElementById('run-button').addEventListener('click', async function () {
+        let code = editor.getValue();         
+        const language = document.getElementById('language').value;         
+
+        let inputData = '';
+        if (language === 'python') {
+            const prompts = extractInputPrompts(code);
+            code = removeInputPrompts(code, language);
+            if (prompts.length > 0) {
+                inputData = await promptUserForInputs(prompts);
+            }
+        }  else if (language === 'cpp') {
+            const prompts = extractCinVariables(code);
+            if (prompts.length > 0) {
+                inputData = await promptUserForInputs(prompts);
+            }
+        }
+
+        const formData = new URLSearchParams();
+        formData.append('code', code);
+        formData.append('language', language);
+        formData.append('input_data', inputData);
+
+        fetch('/run_code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+            .then(response => {
+                const contentType = response.headers.get("content-type");
+                if (!response.ok) {
+                    if (contentType && contentType.includes("application/json")) {
+                        return response.json().then(data => {
+                            throw new Error('Lỗi không xác định');
+                        });
+                    } else {
+                        throw new Error('Máy chủ trả về lỗi không hợp lệ (HTML)');
+                    }
+                }
+                return response.json();
+            })
+            .then(data => {
+                const errorOutput = document.getElementById('error-output');
+                const modalOutput = document.getElementById('modal-output');
+                const iframe = document.getElementById('preview-frame');
+                const resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+
+                errorOutput.textContent = '';
+                modalOutput.textContent = '';
+                iframe.srcdoc = '';
+
+                if (data.error) {
+                    // hiển thị thông báo lỗi cho người dùng
+                    errorOutput.className = ''; 
+                    errorOutput.classList.add(data.error_type || 'system');
+                    errorOutput.textContent = data.output;
+                    modalOutput.textContent = '';
+                    iframe.srcdoc = '';
+                } else {
+                    errorOutput.textContent = '';
+
+                    if (language === 'html') {
+                        iframe.srcdoc = data.output;
+                        iframe.style.display = 'block';
+                        modalOutput.style.display = 'none';
+                    } else if (language === 'javascript') {
+                        try {
+                            new Function(code); // kiểm tra cú pháp
+
+                            const escapedCode = code
+                                .replace(/<\/script>/gi, '<\\/script>')
+                                .replace(/`/g, '\\`');
+
+                            const wrappedCode = `
+                                const log = console.log;
+                                const output = document.createElement('pre');
+                                document.body.appendChild(output);
+                                console.log = function(...args) {
+                                    output.textContent += args.join(' ') + '\\n';
+                                    log.apply(console, args);
+                                };
+                                try {
+                                    ${escapedCode}
+                                } catch (e) {
+                                    output.textContent += '\\n[Lỗi JavaScript] ' + e.message;
+                                }
+                            `.replace(/<\/script>/gi, '<\\/script>');
+
+                            iframe.srcdoc = `
+                                <html>
+                                    <body>
+                                        <script>
+                                            ${wrappedCode}
+                                        <\/script>
+                                    </body>
+                                </html>
+                            `;
+                            iframe.style.display = 'block';
+                            modalOutput.style.display = 'none';
+                        } catch (e) {
+                            errorOutput.classList.add('syntax');
+                            errorOutput.textContent = '[Lỗi cú pháp JavaScript] ' + e.message;
+                            iframe.srcdoc = '';
+                            iframe.style.display = 'none';
+                            modalOutput.style.display = 'none';
+                            return;
+                        }
+                    } else {
+                        modalOutput.textContent = data.output;
+                        modalOutput.style.display = 'block';
+                        iframe.srcdoc = '';
+                        iframe.style.display = 'none';
+                    }
+
+                    resultModal.show();
+                }
+            })
+            .catch(error => {
+                const errorOutput = document.getElementById('error-output');
+                errorOutput.className = 'system';
+                errorOutput.textContent = error.message;
+                document.getElementById('modal-output').textContent = '';
+                document.getElementById('preview-frame').srcdoc = '';
+            });
+    });
+
+    //Hiển thị hộp thoại chọn tệp
+    document.getElementById('upload-button').addEventListener('click', function () {
+        document.getElementById('upload-code').click(); // mở hộp thoại chọn tệp
+    });
+
+    //Đưa mã nguồn lên
+    document.getElementById('upload-code').addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            editor.setValue(e.target.result, -1); // gán nội dung vào ACE Editor
+        };
+        reader.readAsText(file);
+    });
+
+    //Tải mã nguồn về
+    document.getElementById('download-code').addEventListener('click', function () {
+        const code = editor.getValue();
+        const language = document.getElementById('language').value;
+
+        const extensionMap = {
+            python: 'py',
+            cpp: 'cpp',
+            html: 'html',
+            javascript: 'js'
+        };
+
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `code.${extensionMap[language] || 'txt'}`;
+        link.click();
+    });
+
+    //Xóa
+    document.getElementById('delete-button').addEventListener('click', function () {
+        ace.edit("editor").setValue("");
+    });
+
+    //Thay đổi cỡ chữ
+    document.getElementById('font-size').addEventListener('change', function () {
+        const selectedSize = this.value;
+        editor.setOptions({ fontSize: selectedSize });
+    });     
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - Website hỗ trợ học tập</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+
+    <!--Bootstrap 5.3-->
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='fonts/bootstrap-icons.css') }}">
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jquery-3.6.4.min.js') }}"></script>
+
+    <!--sweetalert-->
+    <script src="{{ url_for('static', filename='js/sweetalert.js') }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-FCNF8QJT66');
+
+        // Chặn copy/paste toàn trang, trừ input và textarea
+        document.addEventListener('copy', function (e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                alert("Copy đã bị chặn!");
+            }
+        });
+
+        document.addEventListener('paste', function (e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                alert("Paste đã bị chặn!");
+            }
+        });
+    </script>
+    <style>
+        body {
+            overflow-x: hidden;
+            user-select: none; /* Ngăn chọn văn bản */
+        }
+
+        input, textarea {
+            user-select: text; /* Cho phép nhập liệu bình thường */
+        }
+    </style>
+</head>
+
+<body oncontextmenu="return false">
+    <div class="bg-primary text-center py-1">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <div class="d-flex flex-column justify-content-center text-center">
+                    <span class="text-uppercase fs-2 text-white fw-bold">WEBSITE HỖ TRỢ HỌC TẬP</span>
+                    <span class="fs-4 fst-italic text-danger">THPT Trần Văn Thành</span>
+                </div>
+            </div>
+            <div class="col-md-8 d-none d-sm-block">
+                <img src="../static/images/banner_hoctap.png" class="rounded" style="width: 80%; height: 80px" />
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg bg-success-subtle">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link text-danger fw-bold" href="{{url_for('home')}}"><i class="bi bi-house-door-fill me-1"></i>Trang chủ</a>
+                    </li>                     
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-primary-emphasis" href="" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Công cụ học tập
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{url_for('ngonngu_laptrinh')}}">Ngôn ngữ lập trình</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{url_for('my_sql')}}">Cơ sở dữ liệu MySQL</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{url_for('casio')}}">Máy tính Casio</a></li>
+                        </ul>
+                    </li>                    
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid body-content">
+        {% block content %}{% endblock %}
+        <hr />
+        <footer class="text-center fs-6">
+            <div class="row align-text-middle">
+                <div class="col-md-6" style="padding-top: 5px">
+                    &copy; 2026 - Bản quyền thuộc <span class="fw-bold text-primary-emphasis fs-5">THPT Trần Văn Thành</span>
+                </div>
+                <div class="col-md-6">
+                    <i class="bi bi-envelope" style="font-size: 24px; color: blue; padding: 5px"></i>Liên hệ: <span class="fw-bold fst-italic text-danger fs-5">lamtanbinhan404@gmail.com</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

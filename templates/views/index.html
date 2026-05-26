@@ -1,0 +1,188 @@
+﻿{% extends "layout.html" %}
+
+{% block content %}
+<div class="container py-5 d-flex flex-column align-items-center">
+    <h6 class="mb-1 text-center fw-bold">Học thông minh hơn mỗi ngày!</h6>
+    <h4 class="mb-1 text-center fw-bold">Bắt đầu hành trình của bạn tại đây🚀</h4>
+
+    {% if response %}
+    <!-- Khung hiển thị phản hồi -->
+    <div class="card shadow-sm mb-4 w-100" style="border: none;">
+        <div class="card-body" style="max-height: 250px; overflow-y: auto;">
+            <div class="fw-bold text-primary mb-2">Gemini AI</div>
+            <div id="response-text" class="text-body" style="white-space: pre-line;">{{ response|safe }}</div>
+        </div>
+        <div class="card-footer d-flex justify-content-end">
+            <button class="btn btn-outline-secondary btn-sm me-2" onclick="copyResponse()">
+                <i class="bi bi-clipboard"></i> Copy
+            </button>
+            <button class="btn btn-outline-danger btn-sm me-2" onclick="clearResponse()">
+                <i class="bi bi-trash"></i> Xóa
+            </button>
+            <a href="{{ url_for('download_word') }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-word"></i> Tải Word
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Form nhập liệu -->
+    <div class="card shadow-sm w-100">
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data" class="mb-0">
+                <textarea name="user_input" class="form-control rounded" placeholder="Nhập câu hỏi..." rows="3"></textarea>
+                <div class="pt-3 d-flex align-items-center">
+                    <label class="btn btn-outline-secondary mb-0">
+                        <i class="bi bi-paperclip"></i>
+                        <input type="file" name="user_file" hidden onchange="showFile(this)">
+                    </label>
+                    <span id="file-name" class="ms-2 text-muted"></span>
+                    <button class="btn btn-outline-primary ms-2" type="submit">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Hiển thị nội dung tệp -->
+            <div id="file-content" class="mt-3" style="max-height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;"></div>
+        </div>
+    </div>
+    <!-- Nút điều hướng -->
+    <div class="d-flex justify-content-center mb-4 py-3">
+        <a href="{{ url_for('kienthuc') }}" class="btn btn-outline-info me-2">
+            <i class="bi bi-book"></i> Kiến thức
+        </a>
+        <a href="{{ url_for('ontap') }}" class="btn btn-outline-warning">
+            <i class="bi bi-journal-text"></i> Ôn tập
+        </a>
+    </div>
+    <!-- Modal Loading -->
+    <div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <!-- Đây chính là cái hộp -->
+            <div class="modal-content text-center p-4">
+                <!-- Nội dung bên trong hộp -->
+                <div class="d-flex flex-column justify-content-center align-items-center">
+                    <div class="spinner-border text-primary mb-3" role="status" style="width:3rem;height:3rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="fw-bold text-dark">Đang xử lý... Vui lòng chờ trong giây lát</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Thư viện SheetJS để đọc Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+    function showFile(input) {
+        const fileNameSpan = document.getElementById('file-name');
+        const fileContentDiv = document.getElementById('file-content');
+        fileContentDiv.innerHTML = '';
+        if (input.files.length > 0) {
+            const file = input.files[0];
+            fileNameSpan.textContent = file.name;
+
+            if (file.type.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.className = "img-fluid mt-2";
+                fileContentDiv.appendChild(img);
+            } else if (file.type === 'text/plain') {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const pre = document.createElement('pre');
+                    pre.textContent = e.target.result;
+                    fileContentDiv.appendChild(pre);
+                };
+                reader.readAsText(file);
+            } else if (file.type === 'application/pdf') {
+                const iframe = document.createElement('iframe');
+                iframe.src = URL.createObjectURL(file);
+                iframe.width = "100%";
+                iframe.height = "200px";
+                iframe.className = "mt-2";
+                fileContentDiv.appendChild(iframe);
+            } else if (file.type.includes('word')) {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(file);
+                link.download = file.name;
+                link.textContent = "Tải xuống và mở tệp Word: " + file.name;
+                link.className = "d-block mt-2";
+                fileContentDiv.appendChild(link);
+                const note = document.createElement('p');
+                note.textContent = "Xem trước Word chưa hỗ trợ, vui lòng tải xuống.";
+                note.className = "text-muted mt-1";
+                fileContentDiv.appendChild(note);
+            } else if (file.type.includes('excel') || file.name.endsWith('.xlsx')) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.SheetNames[0];
+                    const html = XLSX.utils.sheet_to_html(workbook.Sheets[firstSheet]);
+                    fileContentDiv.innerHTML = html;
+                    fileContentDiv.querySelector('table').classList.add('table', 'table-sm', 'table-bordered');
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                fileContentDiv.textContent = "Không thể hiển thị loại tệp này.";
+            }
+        } else {
+            fileNameSpan.textContent = '';
+        }
+    }
+
+    function copyResponse() {
+        const text = document.getElementById("response-text").innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Đã copy nội dung!");
+        });
+    }
+
+    function clearResponse() {
+        const card = document.getElementById("response-text").closest(".card");
+        card.remove();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector("form"); // form nhập liệu chính
+        if (form) {
+            form.addEventListener("submit", function () {
+                const modal = new bootstrap.Modal(document.getElementById('loadingModal'));
+                modal.show();
+            });
+        }
+
+        // Nếu có response từ server thì tự đóng modal
+        if (document.getElementById("response-text")) {
+            const modalEl = document.getElementById('loadingModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) {
+                modal.hide();
+            }
+        }
+    });
+
+</script>
+
+<style>
+    #response-text ul {
+        padding-left: 20px;
+    }
+
+    #response-text li {
+        margin-bottom: 5px;
+        color: #0275d8;
+        font-weight: 500;
+    }
+
+    #response-text strong {
+        color: #d9534f;
+    }
+</style>
+
+{% endblock %}

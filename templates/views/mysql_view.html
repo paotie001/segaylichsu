@@ -1,0 +1,245 @@
+﻿{% extends "layout.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='templates/css/mysql.css') }}">
+
+<ol class="breadcrumb bg-body-tertiary p-2 border rounded mt-2 d-flex flex-nowrap">
+    <li class="breadcrumb-item">
+        <a class="nav-link text-success fw-bold" href="{{ url_for('home') }}" title="Về trang chính">
+            <i class="bi bi-house-door-fill me-1"></i>Trang chủ
+        </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page">
+        <span class="text-primary-emphasis fw-bold">Cơ sở dữ liệu MySQL</span>
+    </li>
+</ol>
+
+<!-- Tabs điều hướng -->
+<ul class="nav nav-tabs mt-4" id="queryTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="input-tab" data-bs-toggle="tab" data-bs-target="#input" type="button" role="tab">Nhập truy vấn</button>
+    </li>
+    {% for item in select_results %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-{{ loop.index }}" data-bs-toggle="tab" data-bs-target="#content-{{ loop.index }}" type="button" role="tab">
+            {{ item.table_name or ('Truy vấn ' ~ loop.index) }}
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+
+<!-- Nội dung các tab -->
+<div class="tab-content mt-3" id="queryTabsContent">
+    <!-- Tab nhập truy vấn -->
+    <div class="tab-pane fade show active" id="input" role="tabpanel">
+        <form method="POST" enctype="multipart/form-data" class="form-border p-4 border rounded bg-light">
+            <h5 class="text-primary-emphasis">Nhập câu lệnh truy vấn MySQL</h5>
+            <div class="mb-3">
+                <textarea class="form-control" id="sql_query" name="sql_query" rows="10" spellcheck="false">{{ query or '' }}</textarea>
+            </div>
+            <div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    Để truy vấn hoạt động chính xác, vui lòng giữ lại câu lệnh <strong>CREATE TABLE</strong> và <strong>INSERT INTO</strong> trong truy vấn của bạn. Các bảng được tạo tạm thời theo phiên và sẽ bị xóa sau khi phiên kết thúc.
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary" title="Thực thi">
+                    <i class="bi bi-play-fill"></i>
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="downloadQuery()" title="Tải xuống">
+                    <i class="bi bi-download"></i>
+                </button>
+                <label class="btn btn-outline-success mb-0" title="Tải lên">
+                    <i class="bi bi-upload"></i>
+                    <input type="file" name="query_file" accept=".txt" hidden onchange="uploadQuery(this)">
+                </label>
+                <button type="button" class="btn btn-outline-danger" onclick="document.getElementById('sql_query').value = '';" title="Xóa">
+                    <i class="bi bi-trash3-fill"></i>
+                </button>
+                <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#guideModal" title="Hướng dẫn">
+                    <i class="bi bi-question-circle-fill"></i>
+                </button>
+            </div>
+        </form>
+
+        <!-- Thông báo lỗi tổng thể -->
+        {% if error %}
+        <div class="alert alert-danger mt-4">
+            <strong>Lỗi:</strong> {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Thông báo cho các truy vấn không phải SELECT -->
+        {% for item in notifications %}
+        <div class="mt-4">
+            <h6 class="text-primary-emphasis mb-2">
+                <i class="bi bi-terminal me-1"></i>{{ item.query }}
+            </h6>
+            {% if item.error %}
+            <div class="alert alert-danger">
+                <strong>Lỗi:</strong> {{ item.error }}
+            </div>
+            {% elif item.message %}
+            <div class="alert alert-success">
+                <strong>Thành công:</strong> {{ item.message }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Các tab kết quả SELECT -->
+    {% for item in select_results %}
+    <div class="tab-pane fade" id="content-{{ loop.index }}" role="tabpanel">
+        <h6 class="text-primary-emphasis mb-2">
+            <i class="bi bi-terminal me-1"></i>{{ item.query }}
+        </h6>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        {% for col in item.columns %}
+                        <th scope="col">{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in item.rows %}
+                    <tr>
+                        {% for cell in row %}
+                        <td>{{ cell }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal hướng dẫn nhập câu lệnh SQL -->
+<div class="modal fade" id="guideModal" tabindex="-1" aria-labelledby="guideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="guideModalLabel">Hướng dẫn nhập câu lệnh SQL cơ bản</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p>Dưới đây là một số ví dụ về câu lệnh SQL bạn có thể sử dụng:</p>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">1. Tạo bảng</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-create">CREATE TABLE ten(ma INT, ten VARCHAR(50));</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-create')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">2. Chèn dữ liệu</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-insert">INSERT INTO ten(ma, ten) VALUES (1, 'An'), (2, 'Bình');</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-insert')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">3. Truy vấn dữ liệu</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-select">SELECT * FROM ten;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-select')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">4. Cập nhật dữ liệu</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-update">UPDATE ten SET ten = 'Cường' WHERE ma = 2;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-update')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">5. Xóa dữ liệu</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-delete">DELETE FROM ten WHERE ma = 1;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-delete')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">6. Xóa bảng</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-drop">DROP TABLE ten;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-drop')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">7. Truy vấn có điều kiện (WHERE)</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-where">SELECT * FROM ten WHERE ma > 1;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-where')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">8. Nhóm dữ liệu (GROUP BY)</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-group">SELECT ten, COUNT(*) FROM ten GROUP BY ten;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-group')">Chèn vào truy vấn</button>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary">9. Kết nối bảng (JOIN)</h6>
+                    <pre class="bg-light p-2 border rounded" id="sql-join">SELECT a.ma, a.ten, b.diem FROM ten a JOIN diem b ON a.ma = b.ma;</pre>
+                    <button class="btn btn-sm btn-outline-primary" onclick="insertSQL('sql-join')">Chèn vào truy vấn</button>
+                </div>
+
+                <p class="mt-4 text-muted">💡 Lưu ý: Các bảng được tạo là bảng tạm thời theo phiên, vì vậy bạn cần giữ lại câu lệnh <strong>CREATE TABLE</strong> và <strong>INSERT INTO</strong> để đảm bảo dữ liệu tồn tại khi thực thi.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Script xử lý tải lên và tải xuống -->
+<script>
+    function downloadQuery() {
+        const query = document.getElementById('sql_query').value;
+        const blob = new Blob([query], { type: 'text/plain' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'query.sql';
+        link.click();
+    }
+
+    function uploadQuery(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            document.getElementById('sql_query').value = e.target.result;
+        };
+        reader.readAsText(file);
+    }
+
+    // Tự động chuyển sang tab kết quả nếu có
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputTab = document.getElementById('input-tab');
+        const notificationErrorCount = {{ notifications | selectattr("error") | list | length
+    }};
+    const hasGlobalError = {{ error is defined and error | tojson }};
+    const hasNotificationError = notificationErrorCount > 0;
+    const hasResults = document.querySelector('[id^="tab-"]');
+
+    if (hasGlobalError || hasNotificationError) {
+        inputTab.classList.add('tab-error');
+        inputTab.setAttribute('title', 'Có lỗi trong truy vấn');
+    } else if (hasResults) {
+        const tabTrigger = new bootstrap.Tab(hasResults);
+        tabTrigger.show();
+    }
+  });
+
+    function insertSQL(id) {
+        const snippet = document.getElementById(id).innerText;
+        const textarea = document.getElementById('sql_query');
+        textarea.value += (textarea.value ? '\n\n' : '') + snippet;
+        bootstrap.Modal.getInstance(document.getElementById('guideModal')).hide();
+    }
+
+</script>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<ol class="breadcrumb bg-body-tertiary p-2 border rounded mt-2 d-flex flex-nowrap">
+    <li class="breadcrumb-item">
+        <a class="nav-link text-success fw-bold" href="{{ url_for('home') }}" title="Về trang chính">
+            <i class="bi bi-house-door-fill me-1"></i>Trang chủ
+        </a>
+    </li>
+    
+    <li class="breadcrumb-item active" aria-current="page">
+        <span class="text-primary-emphasis fw-bold">Ôn tập kiến thức</span>
+    </li>
+</ol>
+<!-- Vùng hiển thị kết quả -->
+<div id="ketqua" class="mt-4"></div>
+
+<div class="card shadow-sm w-100">
+    <div class="card-body">
+        <form id="form_ai" method="POST" action="/xu_ly_ai" class="mb-0">
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-2">
+                    <label for="khoiSelect" class="fw-bold text-primary">Khối</label>
+                    <select id="khoiSelect" name="idKhoi" class="form-select">
+                        {% for k in ds_khoi %}
+                        <option value="{{ k.idKhoi }}">{{ k.idKhoi }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-2">
+                    <label for="monSelect" class="fw-bold text-primary">Môn</label>
+                    <select id="monSelect" name="idMonhoc" class="form-select">
+                        {% for m in ds_monhoc %}
+                        <option value="{{ m.idMonhoc }}">{{ m.tenMonhoc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-8">
+                    <label for="baiSelect" class="fw-bold text-primary">Bài học</label>
+                    <select id="baiSelect" name="idBaihoc" class="form-select">
+                        {% for b in ds_baihoc %}
+                        <option value="{{ b.idBaihoc }}">{{ b.tenBaihoc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <textarea name="user_input" class="form-control rounded"
+                      placeholder="Nhập yêu cầu để AI xử lý..." rows="4"></textarea>
+            <div class="text-center mt-3">
+                <button class="btn btn-primary rounded-pill" type="submit">
+                    <i class="bi bi-send-fill"></i> Gửi yêu cầu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='templates/js/math.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tex-mml-chtml.js') }}"></script>
+
+<!-- CSS để làm nổi bật đề mục -->
+<style>
+    #ketquaContent b, #ketquaContent strong {
+        color: #0d6efd; /* xanh Bootstrap */
+        font-weight: 600;
+        display: block;
+        margin-top: 10px;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const khoiSelect = document.getElementById("khoiSelect");
+        const monSelect = document.getElementById("monSelect");
+        const baiSelect = document.getElementById("baiSelect");
+
+        function loadBaihoc() {
+            const khoi = khoiSelect.value;
+            const mon = monSelect.value;
+
+            fetch(`/get_baihoc?khoi=${khoi}&mon=${mon}`)
+                .then(res => res.json())
+                .then(data => {
+                    baiSelect.innerHTML = "";
+                    data.forEach((b, index) => {
+                        const opt = document.createElement("option");
+                        opt.value = b.idBaihoc;
+                        opt.textContent = b.tenBaihoc;
+                        baiSelect.appendChild(opt);
+                    });
+                    if (data.length > 0) {
+                        baiSelect.value = data[0].idBaihoc;
+                    }
+                })
+                .catch(err => console.error("Lỗi load bài học:", err));
+        }
+
+        // Load mặc định khi trang khởi động
+        loadBaihoc();
+
+        khoiSelect.addEventListener("change", loadBaihoc);
+        monSelect.addEventListener("change", loadBaihoc);
+
+        document.getElementById("form_ai").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const baiValue = baiSelect.value;
+            if (!baiValue || baiValue.trim() === "") {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Chưa chọn bài học',
+                    text: 'Vui lòng chọn một bài học trước khi gửi yêu cầu!',
+                });
+                return;
+            }
+
+            const formData = new FormData(this);
+
+            Swal.fire({
+                title: 'Đang xử lý...',
+                text: 'Vui lòng chờ trong giây lát',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            fetch("/xu_ly_ai", {
+                method: "POST",
+                body: formData
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error("Server error");
+                    return res.json();
+                })
+                .then(data => {
+                    Swal.close();
+                    const ketquaDiv = document.getElementById("ketqua");
+                    ketquaDiv.innerHTML = `
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <div class="overflow-auto" style="max-height: 400px;">
+                                    <div id="ketquaContent" class="p-3 bg-light border rounded">
+                                        ${data.ketqua.replace(/\n/g, "<br>")}
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2 mt-2">
+                                    <button class="btn btn-outline-primary btn-sm" id="copyBtn">
+                                        <i class="bi bi-clipboard"></i> Copy kết quả
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm" id="clearBtn">
+                                        <i class="bi bi-trash"></i> Xóa kết quả
+                                    </button>
+                                    <form id="downloadForm" method="POST" action="/tai_xuong_word">
+                                        <input type="hidden" name="content" id="downloadContent">
+                                        <button class="btn btn-outline-success btn-sm" type="submit">
+                                            <i class="bi bi-download"></i> Tải xuống Word
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>`;
+
+                    // Render lại công thức toán học
+                    if (window.MathJax) {
+                        MathJax.typesetPromise();
+                    }
+
+                    const content = document.getElementById("ketquaContent").innerText;
+                    document.getElementById("downloadContent").value = content;
+
+                    // Nút copy
+                    document.getElementById("copyBtn").addEventListener("click", function () {
+                        navigator.clipboard.writeText(content).then(() => {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Đã copy!',
+                                text: 'Nội dung kết quả đã được sao chép vào clipboard.',
+                                timer: 1500,
+                                showConfirmButton: false
+                            });
+                        }).catch(err => {
+                            Swal.fire('Lỗi', 'Không thể copy nội dung!', 'error');
+                            console.error(err);
+                        });
+                    });
+
+                    // Nút xóa
+                    document.getElementById("clearBtn").addEventListener("click", function () {
+                        document.getElementById("ketqua").innerHTML = "";
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Đã xóa',
+                            text: 'Kết quả đã được làm sạch.',
+                            timer: 1200,
+                            showConfirmButton: false
+                        });
+                    });
+                })
+                .catch(err => {
+                    Swal.close();
+                    Swal.fire('Lỗi', 'Không nhận được phản hồi từ server!', 'error');
+                    console.error(err);
+                });
+        });
+    });
+</script>
+
+{% endblock %}

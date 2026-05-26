@@ -1,0 +1,213 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { background: #c8f0e8; }
+
+.casio-body {
+    width: 100vw;
+    min-height: 100vh;
+    background: #c8f0e8;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+/* ── SCREEN ── */
+.lcd-screen {
+    width: 100%;
+    max-width: 920px;
+    background: #4a4540;
+    border-radius: 12px;
+    padding: 16px 20px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+}
+#status-line {
+    font-size: 0.68rem;
+    color: #999;
+    font-family: monospace;
+    letter-spacing: 1px;
+}
+#history-area {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.history-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    opacity: 0.5;
+    font-size: 0.75rem;
+}
+.history-expr { color: #ccc; }
+.history-eq, .history-result { color: #aaa; font-family: monospace; }
+#expr-line {
+    min-height: 2rem;
+    text-align: right;
+    color: #fff;
+    overflow-x: auto;
+    padding: 2px 0;
+}
+/* KaTeX inside screen */
+#expr-line .katex { color: #fff; font-size: 1.3rem; }
+#result-line {
+    font-size: 1.1rem;
+    font-family: monospace;
+    color: #f0c060;
+    text-align: right;
+    min-height: 1.4em;
+}
+
+/* ── TOP CONTROLS ── */
+.top-controls {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.btn-mode {
+    background: #f07030;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: bold;
+    font-size: 0.82rem;
+    cursor: pointer;
+    line-height: 1.4;
+    text-align: center;
+    min-width: 100px;
+}
+.btn-mode:hover { filter: brightness(1.1); }
+.btn-mode:active { filter: brightness(0.85); }
+
+/* Arrow cluster */
+.arrow-cluster {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    gap: 6px;
+}
+.btn-arrow {
+    background: #f0a830;
+    border: none;
+    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter 0.1s;
+}
+.btn-arrow:hover  { filter: brightness(1.1); }
+.btn-arrow:active { filter: brightness(0.85); }
+
+/* SHIFT */
+.btn-shift-top {
+    background: #f07030;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 28px;
+    font-weight: bold;
+    font-size: 1rem;
+    cursor: pointer;
+    min-width: 100px;
+    transition: background 0.15s;
+}
+.btn-shift-top.shift-on { background: #c04010; }
+
+/* ── KEYBOARD AREA ── */
+.keyboard-area {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+}
+
+/* ── FUNC PANEL (left) ── */
+.func-panel {
+    background: #7adeca;
+    border-radius: 14px;
+    padding: 10px;
+    min-width: 170px;
+    flex: 0 0 auto;
+    display: flex;
+}
+.func-panel-inner {
+    background: rgba(255,255,255,0.3);
+    border-radius: 10px;
+    padding: 10px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    justify-content: center;
+}
+.func-buttons-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.btn-func-key {
+    background: #f0a830;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #333;
+    text-align: center;
+    transition: filter 0.1s, transform 0.1s;
+}
+.btn-func-key:hover      { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-func-key:active     { filter: brightness(0.85); transform: translateY(0); }
+.btn-func-key.shift-fn   { background: #f07030; color: #fff; }
+
+/* ── NUM PANEL (right) ── */
+.num-panel {
+    background: #7adeca;
+    border-radius: 14px;
+    padding: 10px;
+    flex: 1;
+}
+.num-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    height: 100%;
+}
+.btn-key {
+    background: #f0a830;
+    border: none;
+    border-radius: 9px;
+    height: 58px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #333;
+    transition: filter 0.1s, transform 0.1s;
+}
+.btn-key:hover  { filter: brightness(1.1); transform: translateY(-2px); }
+.btn-key:active { filter: brightness(0.85); transform: translateY(0); }
+.btn-key.btn-action { background: #e08828; color: #fff; }
+.btn-key.btn-exe    { background: #f07030; color: #fff; font-size: 1.05rem; }
+
+/* hint */
+.calc-hint {
+    font-size: 0.72rem;
+    color: #777;
+    text-align: center;
+}

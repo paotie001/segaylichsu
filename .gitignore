@@ -1,0 +1,10 @@
+.env
+.vs/
+obj/
+__pycache__/
+*.pyc
+.DS_Store
+__MACOSX/
+uploads/
+*.suo
+*.user

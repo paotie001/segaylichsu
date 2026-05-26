@@ -1,0 +1,71 @@
+/* Vùng nhập truy vấn */
+#sql_query {
+    background-color: #1e1e2f; /* nền tối xanh tím */
+    color: #f8f9fa; /* chữ sáng */
+    border: 1px solid #0d6efd; /* viền xanh dương */
+    border-radius: 0.5rem;
+    font-family: "Consolas", "Courier New", monospace;
+}
+
+/* Alert cảnh báo */
+.alert-warning {
+    background-color: #fff3cd;
+    border-color: #ffeeba;
+    color: #856404;
+}
+
+/* Alert thành công */
+.alert-success {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+    color: #155724;
+}
+
+/* Alert lỗi */
+.alert-danger {
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+    color: #721c24;
+}
+
+/* Header modal */
+.modal-header.bg-info {
+    background-color: #0dcaf0 !important; /* xanh cyan tươi */
+    color: #fff;
+}
+
+/* Các đoạn code mẫu trong modal */
+pre {
+    background-color: #212529; /* nền tối */
+    color: #00ff99; /* chữ xanh neon */
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    font-family: "Consolas", "Courier New", monospace;
+}
+
+.tab-error {
+    animation: shake 0.4s ease-in-out;
+    border-bottom: 3px solid red !important;
+}
+
+@keyframes shake {
+    0% {
+        transform: translateX(0);
+    }
+
+    25% {
+        transform: translateX(-4px);
+    }
+
+    50% {
+        transform: translateX(4px);
+    }
+
+    75% {
+        transform: translateX(-4px);
+    }
+
+    100% {
+        transform: translateX(0);
+    }
+}

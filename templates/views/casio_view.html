@@ -1,0 +1,80 @@
+ {% extends "layout.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='templates/css/casio.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+
+<div class="casio-body">
+
+    <!-- SCREEN -->
+    <div class="lcd-screen">
+        <div id="status-line">DEG | M:0 | SHIFT:OFF</div>
+        <div id="history-area"></div>
+        <div id="expr-line"></div>
+        <div id="result-line"></div>
+    </div>
+
+    <!-- TOP ROW: MENU | ARROWS | SHIFT -->
+    <div class="top-controls">
+        <button class="btn-mode" id="menu-btn">Basic<br><small>Arithmetic</small></button>
+
+        <div class="arrow-cluster">
+            <div></div>
+            <button class="btn-arrow" id="up">▲</button>
+            <div></div>
+            <div></div>
+            <button class="btn-arrow" id="left">◀</button>
+            <button class="btn-arrow" id="down">▼</button>
+            <button class="btn-arrow" id="right">▶</button>
+            <div></div>
+        </div>
+
+        <button class="btn-shift-top" id="shift">SHIFT</button>
+    </div>
+
+    <!-- KEYBOARD -->
+    <div class="keyboard-area">
+
+        <!-- LEFT: func buttons -->
+        <div class="func-panel">
+            <div id="func-panel-inner" class="func-panel-inner"></div>
+        </div>
+
+        <!-- RIGHT: number pad -->
+        <div class="num-panel">
+            <div class="num-grid">
+                <button class="btn-key" data-ch="7">7</button>
+                <button class="btn-key" data-ch="8">8</button>
+                <button class="btn-key" data-ch="9">9</button>
+                <button class="btn-key btn-action" id="del">DEL</button>
+                <button class="btn-key btn-action" id="ac">AC</button>
+
+                <button class="btn-key" data-ch="4">4</button>
+                <button class="btn-key" data-ch="5">5</button>
+                <button class="btn-key" data-ch="6">6</button>
+                <button class="btn-key btn-action" data-ch="×">×</button>
+                <button class="btn-key btn-action" data-action="frac">a/b</button>
+
+                <button class="btn-key" data-ch="1">1</button>
+                <button class="btn-key" data-ch="2">2</button>
+                <button class="btn-key" data-ch="3">3</button>
+                <button class="btn-key btn-action" data-ch="+">+</button>
+                <button class="btn-key btn-action" data-ch="-">−</button>
+
+                <button class="btn-key" data-ch="0">0</button>
+                <button class="btn-key" data-ch=".">.</button>
+                <button class="btn-key btn-action" data-action="sci">×10^x</button>
+                <button class="btn-key btn-action" id="ans-btn">ANS</button>
+                <button class="btn-key btn-exe" id="equal">EXE</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="calc-hint">◀▶ di chuyển · ▲▼ tử/mẫu, cơ số/mũ · EXE tính · Menu để đổi nhóm phím</div>
+
+</div>
+
+<script src="{{ url_for('static', filename='templates/js/casio.js') }}"></script>
+{% endblock %}
